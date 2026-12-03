@@ -420,6 +420,11 @@ details.tarjeta[open]>summary{margin-bottom:4px}
   .etapas{margin-left:0;order:3;width:100%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px 6px}
   .etapas .brick{flex:1;justify-content:center;font-size:.72rem;padding:.45em .4em .7em;white-space:normal;text-align:center}
 }
+/* ===== Aparecer al desplazar ===== */
+.rv{opacity:0;translate:0 26px;transition:opacity .6s ease,translate .6s cubic-bezier(.2,.7,.2,1)}
+.rv.arriba{translate:0 -26px}
+.rv.en{opacity:1;translate:none;transition-delay:var(--rd,0s)}
+@media (prefers-reduced-motion: reduce){.rv{opacity:1!important;translate:none!important}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 
@@ -1519,6 +1524,34 @@ function prepararPliegues() {
   const ch = document.querySelector('details[data-k="chequeo"]'); if (S.plegados.chequeo) ch.open = false;
   aplicarPliegues();
 }
+/* ---------- Aparecer al desplazar: lo que entra aparece con movimiento y lo que sale se desvanece ---------- */
+let obsRv = null, rvUltimo = null;
+function contenedorScroll(el) {
+  while (el && el !== document.body && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+  return el && el !== document.body ? el : null;
+}
+/* Si al girar la pantalla cambia quién se desplaza (panel o página), se vuelve a observar. */
+window.addEventListener('resize', () => { clearTimeout(revelar.t); revelar.t = setTimeout(() => { if (rvUltimo && contenedorScroll(rvUltimo[0]) !== rvUltimo[3]) revelar(...rvUltimo.slice(0, 3)); }, 250); });
+function revelar(raiz, contenedores, tarjetas) {
+  if (obsRv) obsRv.disconnect();
+  if (!raiz) return;
+  const els = [];
+  const marcar = (c, prof) => [...c.children].forEach((h, i) => {
+    if (h.matches('button, summary + button, .tpl, .plegar, .tira, script, style, canvas')) return;
+    if (prof < 4 && h.matches(contenedores)) { marcar(h, prof + 1); return; }
+    h.classList.add('rv'); h.style.setProperty('--rd', (i % 6) * 70 + 'ms'); els.push(h);
+    if (prof < 4 && tarjetas && h.matches(tarjetas)) marcar(h, prof + 1);
+  });
+  marcar(raiz, 0);
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { els.forEach(e => e.classList.add('en')); return; }
+  const sc = contenedorScroll(raiz); rvUltimo = [raiz, contenedores, tarjetas, sc];
+  obsRv = new IntersectionObserver(ents => ents.forEach(en => {
+    const e = en.target;
+    if (en.isIntersecting) { e.classList.remove('arriba'); e.classList.add('en'); }
+    else { e.classList.remove('en'); e.classList.toggle('arriba', !!en.rootBounds && en.boundingClientRect.top < en.rootBounds.top); }
+  }), { root: sc, rootMargin: '-9% 0px -7% 0px', threshold: 0 });
+  els.forEach(e => obsRv.observe(e));
+}
 function plegarSecciones(raiz, pref) {
   [...raiz.querySelectorAll('h3.bloque-t')].forEach((h, i) => {
     const k = pref + i, d = document.createElement('details');
@@ -2168,6 +2201,7 @@ $('#problema').innerHTML = `<div class="prob">
   <button class="brick c-az" data-e-ir="1" style="align-self:center;font-size:1rem">Empezar: armar la planta →</button>
 </div>`;
 plegarSecciones($('#problema'), 'p');
+revelar($('#problema'), '.prob, details.psec, .porque, .residuos, .metas, .objs, .reglas, .gente, .riesgos, .camino, .dos', '.caja-p');
 $$('#problema canvas[data-res]').forEach(c => dibujarObjeto(c.getContext('2d'), c.width, c.height, TIPO[c.dataset.res], { rot: 0, luz: 0, fondo: 'cinta', esc: 1 }));
 prepararPliegues();
 irEtapa(S.etapa ?? 0);
