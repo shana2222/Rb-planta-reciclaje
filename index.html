@@ -125,6 +125,14 @@ details.mas>div{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}
 .def{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 16px;margin:6px 0;align-items:baseline}
 .def dt{font-weight:800}
 .def dd{margin:0;color:var(--fg)}
+/* zoom de bloques */
+.zoom{margin-left:auto;display:flex;align-items:center;gap:3px;background:var(--bg);border:2px solid var(--linea);border-radius:999px;padding:1px}
+.zoom button{border:0;background:none;color:var(--fg);font:900 1rem/1 var(--sans);width:28px;height:26px;border-radius:999px;cursor:pointer}
+.zoom button.aj{width:auto;padding:0 9px;font-size:.7rem;font-weight:800}
+.zoom button:hover{background:var(--sup)}
+.zoom span{font-size:.68rem;font-weight:800;min-width:36px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted)}
+#blockly .blocklyGridPattern line{stroke:var(--linea)!important}
+.blocklyToolboxDiv{border-right:1px solid var(--linea)}
 /* problema */
 #v0{grid-template-columns:minmax(0,1fr)}
 .problema{overflow:auto;padding:18px 20px 40px;background:var(--base)}
@@ -506,7 +514,7 @@ details.tarjeta[open]>summary{margin-bottom:4px}
       </div>
     </div>
     <section class="blk" aria-label="Área de programación con bloques">
-      <div class="progbar"><span>Programa:</span><div class="progs" id="progs" role="tablist" aria-label="Elegir programa"></div></div>
+      <div class="progbar"><span>Programa:</span><div class="progs" id="progs" role="tablist" aria-label="Elegir programa"></div><div class="zoom" role="group" aria-label="Tamaño de los bloques"><button data-zoom="-1" aria-label="Achicar los bloques" title="Achicar">−</button><span id="z-pct">75 %</span><button data-zoom="1" aria-label="Agrandar los bloques" title="Agrandar">+</button><button data-zoom="0" class="aj" title="Volver al tamaño normal y mostrar el inicio del programa">Ajustar</button></div></div>
       <details class="retocard" id="retocard"></details>
       <div class="blkarea"><div id="blockly"></div></div>
     </section>
@@ -1405,6 +1413,28 @@ const TOOLBOX = { kind: 'categoryToolbox', contents: [
   { kind: 'category', name: 'Variables', colour: COL.vari, custom: 'VARIABLE' }
 ] };
 let ws = null, cargando = false;
+const esOscuro = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+let temas = null;
+function temaBlockly() {
+  if (!temas) {
+    const base = { base: Blockly.Themes.Classic, blockStyles: { logic_blocks: { colourPrimary: COL.op }, math_blocks: { colourPrimary: COL.op }, text_blocks: { colourPrimary: COL.op }, loop_blocks: { colourPrimary: COL.ctl }, variable_blocks: { colourPrimary: COL.vari } }, fontStyle: { family: 'Montserrat, Verdana, sans-serif', weight: '700', size: 11 } };
+    temas = {
+      claro: Blockly.Theme.defineTheme('planta-claro', Object.assign({}, base, { componentStyles: { workspaceBackgroundColour: '#F7F9FB', toolboxBackgroundColour: '#EEF1F4', toolboxForegroundColour: '#1D1D1B', flyoutBackgroundColour: '#E3E8ED', flyoutForegroundColour: '#1D1D1B', flyoutOpacity: 1, scrollbarColour: '#B4C0CB', scrollbarOpacity: 0.8, insertionMarkerColour: '#000000', insertionMarkerOpacity: 0.3 } })),
+      oscuro: Blockly.Theme.defineTheme('planta-oscuro', Object.assign({}, base, { componentStyles: { workspaceBackgroundColour: '#13232D', toolboxBackgroundColour: '#0D1A22', toolboxForegroundColour: '#EEF2F5', flyoutBackgroundColour: '#1B3340', flyoutForegroundColour: '#EEF2F5', flyoutOpacity: 1, scrollbarColour: '#4A6878', scrollbarOpacity: 0.9, insertionMarkerColour: '#FFFFFF', insertionMarkerOpacity: 0.3 } }))
+    };
+  }
+  return esOscuro() ? temas.oscuro : temas.claro;
+}
+function aplicarTemaBlockly() { if (ws) ws.setTheme(temaBlockly()); }
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTemaBlockly); } catch (e) { }
+let tZoom;
+function mostrarZoom() { if (!ws) return; const z = $('#z-pct'); if (z) z.textContent = Math.round(ws.scale * 100) + ' %'; clearTimeout(tZoom); tZoom = setTimeout(() => { S.zoom = Math.round(ws.scale * 100) / 100; guardar(); }, 500); }
+function zoom(k) {
+  if (!ws) return;
+  if (k === 0) { ws.setScale(window.innerWidth <= 1180 ? 0.65 : 0.75); const tb = ws.getTopBlocks(true)[0]; if (tb) { const xy = tb.getRelativeToSurfaceXY(), sc = ws.scale; ws.scroll(-(xy.x * sc) + 16, -(xy.y * sc) + 16); } }
+  else ws.zoomCenter(k);
+  mostrarZoom();
+}
 function cargarPrograma() {
   cargando = true; ws.clear();
   const pr = S.progs[S.progAct]; let ok = false;
@@ -1437,8 +1467,9 @@ function pintarProgs() {
 }
 function iniciarBlockly() {
   if (ws) return;
-  const tema = Blockly.Theme.defineTheme('planta', { base: Blockly.Themes.Classic, blockStyles: { logic_blocks: { colourPrimary: COL.op }, math_blocks: { colourPrimary: COL.op }, text_blocks: { colourPrimary: COL.op }, loop_blocks: { colourPrimary: COL.ctl }, variable_blocks: { colourPrimary: COL.vari } }, fontStyle: { family: 'Montserrat, Verdana, sans-serif', weight: '700', size: 11 } });
-  ws = Blockly.inject('blockly', { toolbox: TOOLBOX, renderer: 'zelos', theme: tema, trashcan: true, zoom: { controls: true, wheel: true, startScale: 0.75, maxScale: 1.6, minScale: 0.4 }, move: { scrollbars: true, drag: true, wheel: false }, grid: { spacing: 24, length: 2, colour: '#d7dde3', snap: false } });
+  ws = Blockly.inject('blockly', { toolbox: TOOLBOX, renderer: 'zelos', theme: temaBlockly(), trashcan: true, zoom: { controls: false, wheel: true, startScale: S.zoom || (window.innerWidth <= 1180 ? 0.65 : 0.75), maxScale: 1.6, minScale: 0.35, scaleSpeed: 1.15 }, move: { scrollbars: true, drag: true, wheel: false }, grid: { spacing: 24, length: 2, colour: '#d7dde3', snap: false } });
+  ws.addChangeListener(ev => { if (ev.type === Blockly.Events.VIEWPORT_CHANGE) mostrarZoom(); });
+  mostrarZoom();
   ws.addChangeListener(Blockly.Events.disableOrphans);
   let ok = false;
   cargarPrograma();
@@ -1932,7 +1963,7 @@ function pintarReporte() {
     b.onmouseenter = ver; b.onfocus = ver; b.onmouseleave = b.onblur = () => tip.hidden = true;
   });
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-e-ir]'); if (b) irEtapa(+b.dataset.eIr); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-e-ir]'); if (b) irEtapa(+b.dataset.eIr); const z = e.target.closest('[data-zoom]'); if (z) zoom(+z.dataset.zoom); });
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { descargas = d; }).catch(() => { });
 $('#b-exportar').onclick = () => {
   if (ws) S.progs[S.progAct] = Blockly.serialization.workspaces.save(ws);
@@ -1956,7 +1987,7 @@ $('#f-importar').onchange = async () => {
   } catch (e) { toast('No pude abrir ese archivo: ' + e.message, true); }
   $('#f-importar').value = '';
 };
-$('#b-tema').onclick = () => { const osc = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; S.tema = osc ? 'light' : 'dark'; document.documentElement.dataset.theme = S.tema; guardar(); };
+$('#b-tema').onclick = () => { const osc = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; S.tema = osc ? 'light' : 'dark'; document.documentElement.dataset.theme = S.tema; guardar(); aplicarTemaBlockly(); };
 $('#b-pantalla').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Este navegador no permite pantalla completa acá.')); } catch (e) { } };
 
 /* ---------- Arranque ---------- */
