@@ -36,6 +36,7 @@ button,select,input{font:inherit}
 .etapas{display:flex;gap:6px;align-items:flex-end;margin-left:8px}
 .etapas .brick{font-size:.8rem}
 .etapas .brick[aria-selected="true"]{outline:3px solid var(--fg);outline-offset:2px}
+.plegable.plegado{border:0}
 .etapas .brick .ok{background:#fff;color:#23802A;border-radius:999px;padding:0 .45em;font-size:.72rem}
 .acc{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pill{border:2px solid var(--linea);background:var(--bg);color:var(--fg);border-radius:999px;height:32px;padding:0 12px;font-weight:800;font-size:.78rem;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -125,6 +126,32 @@ details.mas>div{padding:0 10px 10px;display:flex;flex-direction:column;gap:6px}
 .def{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:8px 16px;margin:6px 0;align-items:baseline}
 .def dt{font-weight:800}
 .def dd{margin:0;color:var(--fg)}
+/* plegar */
+.plegable{position:relative}
+.plegar{position:absolute;top:5px;right:5px;z-index:6;width:24px;height:24px;border-radius:6px;border:1px solid var(--linea);background:var(--bg);color:var(--muted);font:900 .8rem/1 var(--sans);cursor:pointer;display:grid;place-items:center;opacity:.85}
+.plegar:hover{opacity:1;color:var(--fg);border-color:var(--enlace)}
+.tira{display:none;width:100%;height:100%;border:0;background:var(--base);color:var(--fg);cursor:pointer;flex-direction:column;align-items:center;gap:10px;padding:10px 0;font:800 .78rem var(--sans)}
+.tira::before{content:"▸";font-size:.9rem;color:var(--enlace)}
+.tira span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.tira:hover{background:var(--sup)}
+.plegable.plegado{overflow:hidden;padding:0!important;min-width:0}
+.plegable.plegado>:not(.tira){display:none!important}
+.plegable.plegado>.tira{display:flex}
+.panel .cuerpo>:first-child,.indice>h2{padding-right:28px}
+.tabs,.progbar,.simbar{padding-right:34px!important}
+.sim.sin-lect .lecturas,.sim.sin-lect .marcador{display:none}
+details.sub>summary{cursor:pointer;font-size:.84rem;font-weight:900;list-style:none;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+details.sub>summary::-webkit-details-marker{display:none}
+details.sub>summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+details.sub:not([open])>summary::after{transform:rotate(-90deg)}
+details.psec>summary{list-style:none;cursor:pointer}
+details.psec>summary::-webkit-details-marker{display:none}
+details.psec>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-size:.9rem}
+details.psec:not([open])>summary::after{transform:rotate(-90deg)}
+details.psec{display:flex;flex-direction:column;gap:10px}
+details.psec[open]>summary{margin-bottom:10px}
+.caja-p details.psec>summary{margin-top:0}
+@media (max-width:900px){.tira{flex-direction:row;padding:9px 12px;height:auto}.tira span{writing-mode:horizontal-tb;transform:none}.tira::before{content:"▾"}.plegable.plegado{height:auto!important;flex:none!important}}
 /* zoom de bloques */
 .zoom{margin-left:auto;display:flex;align-items:center;gap:3px;background:var(--bg);border:2px solid var(--linea);border-radius:999px;padding:1px}
 .zoom button{border:0;background:none;color:var(--fg);font:900 1rem/1 var(--sans);width:28px;height:26px;border-radius:999px;cursor:pointer}
@@ -423,13 +450,13 @@ details.tarjeta[open]>summary{margin-bottom:4px}
 
   <!-- ===== 1 · Armar ===== -->
   <section class="vista" id="v1" aria-label="Etapa 1: armar la planta">
-    <div class="panel"><div class="cuerpo">
+    <div class="panel" data-pid="v1a" data-col="340px|300px" data-titulo="Armado"><div class="cuerpo">
       <div><h2>Armá tu planta</h2><p>Abrí cada categoría, agregá las piezas, ubicalas sobre la cinta y conectalas al hub. El hub SPIKE tiene solo 6 puertos: decidí bien qué usar.</p></div>
       <div id="cats" style="display:flex;flex-direction:column;gap:8px"></div>
-      <div><h3>¿Tu planta puede funcionar?</h3><ul class="check" id="chequeo" style="margin-top:6px"></ul></div>
+      <details class="sub" data-k="chequeo" open><summary>¿Tu planta puede funcionar?</summary><ul class="check" id="chequeo" style="margin-top:6px"></ul></details>
       <button class="brick c-ve" id="ir2" style="align-self:flex-start">Listo: a entrenar la IA →</button>
     </div></div>
-    <div class="escena" id="escena1">
+    <div class="escena" id="escena1" data-pid="v1b" data-col="minmax(0,1fr)" data-titulo="Vista 3D">
       <div class="msg3d" id="msg3d">Cargando la vista 3D…</div>
       <div class="vistas" data-esc="1"><button data-v="general" aria-pressed="true">General</button><button data-v="estacion" aria-pressed="false">Cerca</button><button data-v="arriba" aria-pressed="false">Desde arriba</button></div>
       <div class="aviso3d" id="aviso1" hidden></div>
@@ -438,11 +465,11 @@ details.tarjeta[open]>summary{margin-bottom:4px}
 
   <!-- ===== 2 · Entrenar IA ===== -->
   <section class="vista" id="v2" aria-label="Etapa 2: entrenar la IA" hidden>
-    <div class="panel"><div class="cuerpo">
+    <div class="panel" data-pid="v2a" data-col="250px|210px" data-titulo="Residuos"><div class="cuerpo">
       <div><h2>Juntá las fotos</h2><p>Elegí un residuo, poné la etiqueta y sacá fotos. El modelo aprende solo de lo que le muestres.</p></div>
       <div class="bandeja" id="bandeja" role="group" aria-label="Residuos para fotografiar"></div>
     </div></div>
-    <div class="camara">
+    <div class="camara" data-pid="v2b" data-col="minmax(0,1fr)" data-titulo="Cámara">
       <div class="visor"><canvas id="visor" width="480" height="360"></canvas><span class="rec">Cámara de entrenamiento</span><div class="flash" id="flash"></div></div>
       <div class="etq" id="etiquetas" role="group" aria-label="Etiqueta de la foto"></div>
       <div class="controles-cam">
@@ -456,7 +483,7 @@ details.tarjeta[open]>summary{margin-bottom:4px}
       </div>
       <p class="nota" id="nota-foto" style="text-align:center;max-width:460px">Tocá una foto chica del conjunto de datos para borrarla.</p>
     </div>
-    <div class="panel" style="border-left:1px solid var(--linea);border-right:0"><div class="cuerpo">
+    <div class="panel" style="border-left:1px solid var(--linea);border-right:0" data-pid="v2c" data-col="340px|290px" data-titulo="Datos y modelo"><div class="cuerpo">
       <div class="fila" style="align-items:center"><h2 style="flex:1">Conjunto de datos</h2><span class="nota" id="total-fotos" style="flex:none">0 fotos</span></div>
       <div class="dataset" id="dataset"></div>
       <button class="brick c-ve" id="b-entrenar" style="align-self:flex-start">Entrenar el modelo</button>
@@ -467,7 +494,7 @@ details.tarjeta[open]>summary{margin-bottom:4px}
 
   <!-- ===== 3 · Programar y probar ===== -->
   <section class="vista" id="v3" aria-label="Etapa 3: programar y probar" hidden>
-    <div class="panel">
+    <div class="panel" data-pid="v3a" data-col="270px|230px" data-titulo="Ambiente, retos y web">
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" aria-selected="true" data-p="p-amb">Ambiente</button>
         <button class="tab" role="tab" aria-selected="false" data-p="p-ret">Retos</button>
@@ -513,18 +540,19 @@ details.tarjeta[open]>summary{margin-bottom:4px}
         <div class="log" id="log"></div>
       </div>
     </div>
-    <section class="blk" aria-label="Área de programación con bloques">
+    <section class="blk" aria-label="Área de programación con bloques" data-pid="v3b" data-col="minmax(0,1fr)" data-titulo="Bloques">
       <div class="progbar"><span>Programa:</span><div class="progs" id="progs" role="tablist" aria-label="Elegir programa"></div><div class="zoom" role="group" aria-label="Tamaño de los bloques"><button data-zoom="-1" aria-label="Achicar los bloques" title="Achicar">−</button><span id="z-pct">75 %</span><button data-zoom="1" aria-label="Agrandar los bloques" title="Agrandar">+</button><button data-zoom="0" class="aj" title="Volver al tamaño normal y mostrar el inicio del programa">Ajustar</button></div></div>
       <details class="retocard" id="retocard"></details>
       <div class="blkarea"><div id="blockly"></div></div>
     </section>
-    <section class="sim" aria-label="Planta simulada">
+    <section class="sim" aria-label="Planta simulada" data-pid="v3c" data-col="minmax(0,1.2fr)|minmax(0,1.1fr)" data-titulo="Simulación">
       <div class="simbar">
         <button class="brick c-ve" id="b-ejecutar">▶ Ejecutar</button>
         <button class="brick c-bl chico" id="b-detener">■ Detener</button>
         <button class="brick chico" id="b-soltar" title="Dejar caer el próximo objeto en la cinta">＋ Soltar objeto</button>
         <div class="der">
           <button class="brick c-ce chico" id="b-reiniciar">↺ Reiniciar</button>
+          <button class="brick c-bl chico" id="b-lect" title="Mostrar u ocultar las lecturas y los resultados" aria-pressed="true">📊</button>
           <select id="sel-ritmo" aria-label="Ritmo de la simulación"><option value="1">×1</option><option value="2">×2</option><option value="4">×4</option></select>
         </div>
       </div>
@@ -558,7 +586,7 @@ details.tarjeta[open]>summary{margin-bottom:4px}
 
   <!-- ===== Manual ===== -->
   <section class="vista" id="v4" aria-label="Manual" hidden>
-    <nav class="indice" aria-label="Índice del manual">
+    <nav class="indice" aria-label="Índice del manual" data-pid="v4a" data-col="230px" data-titulo="Índice">
       <h2>📖 Manual</h2>
       <button data-ir="m-uso" style="--cc:#05428F">Cómo se usa</button>
       <span class="grupo">Componentes</span>
@@ -577,7 +605,7 @@ details.tarjeta[open]>summary{margin-bottom:4px}
       <button data-ir="m-real" style="--cc:#FFC800">Al robot real</button>
       <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><button class="pill" id="m-abrir">Abrir todo</button><button class="pill" id="m-cerrar">Cerrar todo</button></div>
     </nav>
-    <div class="manual" id="manual">
+    <div class="manual" id="manual" data-pid="v4b" data-col="minmax(0,1fr)" data-titulo="Manual">
 <details class="sec" id="m-uso" open style="--cc:#05428F"><summary>Cómo se usa el simulador</summary><div>
 <p>El proyecto tiene tres etapas, como un proyecto de ingeniería de verdad: primero se diseña y se arma la máquina, después se le enseña a reconocer los residuos y al final se la programa y se la prueba. Podés ir y volver entre las etapas todas las veces que quieras.</p>
 <ol>
@@ -884,6 +912,7 @@ try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.plano) { S =
 function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) { } }
 if (!S.progs) S.progs = { libre: S.prog || null }; delete S.prog;
 if (!S.progAct) S.progAct = 'libre';
+if (!S.plegados) S.plegados = {};
 if (!S.sol) S.sol = {}; if (!S.solPanel) S.solPanel = 'libre';
 if (!S.hist) S.hist = []; if (!S.retosFecha) S.retosFecha = {}; if (S.equipo == null) S.equipo = '';
 if (S.tema) document.documentElement.dataset.theme = S.tema;
@@ -1208,9 +1237,9 @@ function pintarModelo() {
   const filas = CATS.map(a => `<tr><th>${a.slice(0, 5)}</th>${CATS.map(b => `<td class="${a === b ? 'diag' : ''}" style="background:${m.mc[a][b] ? (a === b ? 'rgba(48,169,54,.22)' : 'rgba(226,32,63,.18)') : 'transparent'}">${m.mc[a][b] || ''}</td>`).join('')}</tr>`).join('');
   const apr = TIPOS.map(t => { const x = m.porTipo[t.id]; const pct = x.conoce ? Math.round(x.acc * 100) : 0; return `<span>${esc(t.n)}</span><span>${x.conoce ? esc(x.label) : '<i class="nota">no lo vio</i>'}</span><span class="barrita" title="${pct} %"><i style="width:${pct}%;background:${pct >= 85 ? '#30A936' : pct >= 65 ? '#F39219' : '#E2203F'}"></i></span>`; }).join('');
   el.innerHTML = `<div><h3>Modelo versión ${m.version}</h3><p>Entrenado con ${m.nFotos} fotos. Probado con ${m.nPrueba} fotos apartadas: <b>${m.precPrueba ?? '—'} %</b> de aciertos.</p></div>
-    <div><h3 style="margin-bottom:4px">Matriz de confusión</h3><div style="overflow-x:auto"><table class="mc"><tr><th>etiqueta ↓ / dice →</th>${CATS.map(c => `<th>${c.slice(0, 5)}</th>`).join('')}</tr>${filas}</table></div><p class="nota">En la diagonal están los aciertos. Fuera de ella, las confusiones.</p></div>
-    <div><h3 style="margin-bottom:4px">Qué aprendió de cada residuo</h3><div class="aprend"><span class="h">residuo</span><span class="h">lo llama</span><span class="h">seguridad</span>${apr}</div></div>
-    ${m.consejos.length ? `<div><h3 style="margin-bottom:4px">Para mejorar el modelo</h3><ul class="consejos">${m.consejos.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : '<p class="nota">¡Buen conjunto de datos! No hay consejos.</p>'}
+    <details class="sub" data-k="ia-mc" ${ab('ia-mc')}><summary>Matriz de confusión</summary><div style="overflow-x:auto"><table class="mc"><tr><th>etiqueta ↓ / dice →</th>${CATS.map(c => `<th>${c.slice(0, 5)}</th>`).join('')}</tr>${filas}</table></div><p class="nota">En la diagonal están los aciertos. Fuera de ella, las confusiones.</p></details>
+    <details class="sub" data-k="ia-apr" ${ab('ia-apr')}><summary>Qué aprendió de cada residuo</summary><div class="aprend"><span class="h">residuo</span><span class="h">lo llama</span><span class="h">seguridad</span>${apr}</div></details>
+    ${m.consejos.length ? `<details class="sub" data-k="ia-cons" ${ab('ia-cons')}><summary>Para mejorar el modelo</summary><ul class="consejos">${m.consejos.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>` : '<p class="nota">¡Buen conjunto de datos! No hay consejos.</p>'}
     <button class="brick c-ce chico" id="b-probar" style="align-self:flex-start">Probar con un residuo al azar</button><div id="prueba"></div>`;
   $('#b-probar').onclick = () => {
     const t = TIPOS[Math.floor(Math.random() * TIPOS.length)], k = Math.floor(Math.random() * 1e6), p = predecir(m, t, k, Math.random() < 0.3);
@@ -1454,6 +1483,53 @@ function elegirPrograma(k) {
   toast(k === 'libre' ? 'Programa libre.' : 'Panel del reto ' + k.slice(1) + ': ' + RETOS.find(r => r.id === k).t);
 }
 let tarjetaAbierta = window.innerHeight > 640;
+const ab = k => S.plegados[k] ? '' : 'open';
+function aplicarPliegues() {
+  const chico = window.innerWidth <= 1180, movil = window.innerWidth <= 900;
+  $$('.vista').forEach(v => {
+    const ps = [...v.children].filter(c => c.dataset.pid);
+    if (!ps.length) return;
+    const pl = p => !!S.plegados[p.dataset.pid];
+    ps.forEach(p => { p.classList.toggle('plegado', pl(p)); const b = p.querySelector(':scope > .plegar'); if (b) { b.setAttribute('aria-expanded', !pl(p)); } });
+    if (movil) { v.style.gridTemplateColumns = ''; return; }
+    let tr = ps.map(p => { const c = p.dataset.col.split('|'); return pl(p) ? '34px' : (chico && c[1] ? c[1] : c[0]); });
+    if (!tr.some((t, i) => !pl(ps[i]) && t.includes('fr'))) tr = tr.map((t, i) => pl(ps[i]) ? t : 'minmax(0,1fr)');
+    v.style.gridTemplateColumns = tr.join(' ');
+  });
+  if (ws) setTimeout(() => Blockly.svgResize(ws), 0);
+}
+function plegar(pid, valor) {
+  const p = document.querySelector(`[data-pid="${pid}"]`), v = p.parentElement;
+  if (valor && [...v.children].filter(c => c.dataset.pid && c !== p).every(c => S.plegados[c.dataset.pid])) { toast('Dejá al menos un panel abierto.'); return; }
+  S.plegados[pid] = valor; guardar(); aplicarPliegues();
+}
+function prepararPliegues() {
+  $$('[data-pid]').forEach(p => {
+    p.classList.add('plegable');
+    p.insertAdjacentHTML('afterbegin', `<button class="plegar" data-plegar="${p.dataset.pid}" title="Contraer: ${esc(p.dataset.titulo)}" aria-label="Contraer ${esc(p.dataset.titulo)}">⇤</button>`);
+    p.insertAdjacentHTML('beforeend', `<button class="tira" data-desplegar="${p.dataset.pid}" title="Mostrar: ${esc(p.dataset.titulo)}"><span>${esc(p.dataset.titulo)}</span></button>`);
+  });
+  document.addEventListener('click', e => { const a = e.target.closest('[data-plegar]'), b = e.target.closest('[data-desplegar]'); if (a) plegar(a.dataset.plegar, true); if (b) plegar(b.dataset.desplegar, false); });
+  document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.k) { const k = d.dataset.k; if (!!S.plegados[k] !== !d.open) { S.plegados[k] = !d.open; guardar(); } } }, true);
+  window.addEventListener('resize', aplicarPliegues);
+  const sim = $('.sim'), bl = $('#b-lect');
+  const lect = () => { sim.classList.toggle('sin-lect', !!S.plegados.lect); bl.setAttribute('aria-pressed', !S.plegados.lect); };
+  bl.onclick = () => { S.plegados.lect = !S.plegados.lect; guardar(); lect(); };
+  lect();
+  const ch = document.querySelector('details[data-k="chequeo"]'); if (S.plegados.chequeo) ch.open = false;
+  aplicarPliegues();
+}
+function plegarSecciones(raiz, pref) {
+  [...raiz.querySelectorAll('h3.bloque-t')].forEach((h, i) => {
+    const k = pref + i, d = document.createElement('details');
+    d.className = 'psec'; d.dataset.k = k; d.open = !S.plegados[k];
+    const sm = document.createElement('summary'); sm.className = h.className; sm.setAttribute('style', h.getAttribute('style') || ''); sm.innerHTML = h.innerHTML;
+    d.appendChild(sm); h.parentNode.insertBefore(d, h);
+    let n = h.nextElementSibling;
+    while (n && !(n.matches('h3.bloque-t') || n.matches('.prob > button.brick, .dos'))) { const sig = n.nextElementSibling; d.appendChild(n); n = sig; }
+    h.remove();
+  });
+}
 function describirEnv(e) { return `${e.n} residuos${e.tipos.length < TIPOS.length ? ' (' + e.tipos.map(t => TIPO[t].n.toLowerCase()).join(', ') + ')' : ''}, uno cada ${e.int || '—'} s, contenedores de ${e.cap}`; }
 function pintarProgs() {
   $('#progs').innerHTML = [['libre', 'Libre']].concat(RETOS.map((r, i) => [r.id, '<span class="lg">Reto </span><span class="sh">R</span>' + (i + 1)])).map(([k, n]) => `<button role="tab" data-prog="${k}" aria-selected="${k === S.progAct}" class="${S.retos[k] ? 'hecho' : ''}" title="${k === 'libre' ? 'Programa libre' : esc(RETOS.find(r => r.id === k).t)}">${n}</button>`).join('');
@@ -1894,9 +1970,9 @@ function htmlReporte(archivo) {
     ${archivo ? '' : `<label class="campo" style="flex:0 1 220px">Nombre del equipo<input type="text" id="r-equipo" value="${esc(S.equipo)}" maxlength="60" placeholder="Ej.: Los Recicladores" style="border:2px solid var(--linea);background:var(--bg);color:var(--fg);border-radius:6px;padding:.3em .5em;font-weight:700"></label>
     <button class="brick c-az chico" id="r-html">Descargar reporte (.html)</button><button class="brick c-bl chico" id="r-csv">Datos (.csv)</button>`}</div>
 
-  <details class="tarjeta" open><summary>📋 1 · El problema</summary>${FICHA_HTML}</details>
+  <details class="tarjeta" data-k="r1" ${archivo ? 'open' : ab('r1')}><summary>📋 1 · El problema</summary>${FICHA_HTML}</details>
 
-  <details class="tarjeta" open><summary>💡 2 · Nuestra solución <span class="nota" id="r-cuenta" style="font-weight:700;font-size:.74rem">${PREGUNTAS.filter(q => (S.sol[q.k] || '').trim()).length} de ${PREGUNTAS.length} respuestas</span></summary>
+  <details class="tarjeta" data-k="r2" ${archivo ? 'open' : ab('r2')}><summary>💡 2 · Nuestra solución <span class="nota" id="r-cuenta" style="font-weight:700;font-size:.74rem">${PREGUNTAS.filter(q => (S.sol[q.k] || '').trim()).length} de ${PREGUNTAS.length} respuestas</span></summary>
     <p class="nota" style="margin:0">${archivo ? 'Explicación escrita por el equipo.' : 'Respondan en equipo. Se guarda solo y sale en el reporte descargado.'}</p>
     ${PREGUNTAS.map(q => `<div class="preg"><label for="sol-${q.k}">${q.t}</label>${archivo ? `<div class="resp">${(S.sol[q.k] || '').trim() ? esc(S.sol[q.k]) : '<span class="vacio">(sin responder)</span>'}</div>` : `<textarea id="sol-${q.k}" data-sol="${q.k}" placeholder="${esc(q.p)}" rows="${q.k === 'integrantes' ? 2 : 3}">${esc(S.sol[q.k] || '')}</textarea>`}</div>`).join('')}
     <h3 style="margin:6px 0 0;font-size:.92rem">Diseño de la planta</h3><ul style="margin:0;padding-left:1.2em;font-size:.82rem">${disenoEnPalabras().map(x => `<li>${esc(x)}</li>`).join('')}</ul>
@@ -1905,13 +1981,13 @@ function htmlReporte(archivo) {
     <div class="pseudo">${esc(programaEnPalabras(S.progs[S.solPanel]).join('\n'))}</div>
   </details>
 
-  <section class="tarjeta"><h3>3 · Retos</h3>
+  <details class="tarjeta" data-k="r3" ${archivo ? 'open' : ab('r3')}><summary>3 · Retos</summary>
     <div class="heroe"><div class="num">${D.pct} %<small> completitud</small></div><div style="flex:1 1 260px;display:flex;flex-direction:column;gap:5px"><div class="segmentos" aria-hidden="true">${D.retos.map(x => `<i class="${x.ok ? 'si' : ''}"></i>`).join('')}</div><span class="nota">${D.hechos} de ${RETOS.length} retos cumplidos</span></div></div>
     <div style="overflow-x:auto"><table class="tabla-rep"><tr><th>#</th><th>Reto</th><th>Estado</th><th>Intentos</th><th>Mejor eficacia</th><th>Mejor precisión</th><th>Cumplido el</th></tr>
     ${D.retos.map(x => `<tr><td>${x.i}</td><td>${esc(x.r.t)}</td><td>${est(x.ok)}</td><td class="n">${x.intentos}</td><td class="n">${pctTxt(x.mejorEf)}</td><td class="n">${pctTxt(x.mejorPr)}</td><td>${x.f ? esc(fecha(x.f)) : '—'}</td></tr>`).join('')}</table></div>
-  </section>
+  </details>
 
-  <section class="tarjeta"><h3>4 · Eficacia del programa libre</h3>
+  <details class="tarjeta" data-k="r4" ${archivo ? 'open' : ab('r4')}><summary>4 · Eficacia del programa libre</summary>
     ${ef.n ? `<div class="kpis">
       <div class="kpi"><small>Última eficacia</small><b>${pctTxt(ef.ult)}</b><span>${ef.tend == null ? 'una sola ejecución' : (ef.tend >= 0 ? '+' : '') + ef.tend + ' puntos desde la primera'}</span></div>
       <div class="kpi"><small>Mejor eficacia</small><b>${pctTxt(ef.mejor)}</b></div>
@@ -1923,14 +1999,14 @@ function htmlReporte(archivo) {
       <div><p class="nota" style="margin:0 0 4px">Eficacia de cada ejecución (las últimas ${ultimos.length})</p>${grafico}</div>
       <div style="overflow-x:auto"><table class="tabla-rep"><tr><th>#</th><th>Fecha</th><th>Residuos</th><th>Bien</th><th>Mal</th><th>Revisión</th><th>Piso</th><th>Precisión</th><th>Eficacia</th><th>IA</th></tr>${filasLibre}</table></div>`
       : '<p class="vacio">Todavía no hay ejecuciones del programa libre. Andá a la etapa 3, elegí «Libre» y tocá Ejecutar.</p>'}
-  </section>
+  </details>
 
-  <section class="tarjeta"><h3>5 · Etapas del proyecto</h3>
+  <details class="tarjeta" data-k="r5" ${archivo ? 'open' : ab('r5')}><summary>5 · Etapas del proyecto</summary>
     <div class="kpis">
       <div class="kpi"><small>1 · Planta</small><b>${armadoOk() ? '✓ Lista' : '✕ Incompleta'}</b><span>${D.piezas} piezas · ${contenedores().length} contenedores</span></div>
       <div class="kpi"><small>2 · Modelo de IA</small><b>${m ? 'Versión ' + m.version : '✕ Sin entrenar'}</b><span>${m ? m.nFotos + ' fotos · ' + pctTxt(m.precPrueba) + ' con fotos de prueba' : S.fotos.length + ' fotos tomadas'}</span></div>
       <div class="kpi"><small>3 · Ejecuciones</small><b>${S.hist.length}</b><span>${D.libre.length} libres · ${S.hist.length - D.libre.length} en retos</span></div></div>
-  </section>
+  </details>
 
   <div class="defs"><b>Cómo se calcula</b>
     <span><b>Completitud:</b> retos cumplidos ÷ 6. Cada reto se cumple desde su propio panel.</span>
@@ -2091,7 +2167,9 @@ $('#problema').innerHTML = `<div class="prob">
 
   <button class="brick c-az" data-e-ir="1" style="align-self:center;font-size:1rem">Empezar: armar la planta →</button>
 </div>`;
+plegarSecciones($('#problema'), 'p');
 $$('#problema canvas[data-res]').forEach(c => dibujarObjeto(c.getContext('2d'), c.width, c.height, TIPO[c.dataset.res], { rot: 0, luz: 0, fondo: 'cinta', esc: 1 }));
+prepararPliegues();
 irEtapa(S.etapa ?? 0);
 requestAnimationFrame(bucle);
 }
