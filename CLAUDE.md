@@ -1,7 +1,7 @@
 # Reglas del proyecto
 
-## Logo de Ceibal y versión en prueba
-- El logo de Ceibal **nunca** se publica en GitHub (repositorio ni GitHub Pages), porque es público.
-- Mientras el recurso no esté validado, la cabecera muestra el distintivo **«Versión en prueba»** y el pie del reporte PDF también lo dice.
-- Recién con el visto bueno de Shana: pedirle permiso explícito antes de volver a poner el logo o de quitar «Versión en prueba». No hacerlo por iniciativa propia.
-- Antes de cada commit, verificar que el archivo no contenga el SVG del logo (`aria-label="Ceibal"` o el trazo `M301.2,263.3`).
+## Institución, logo y versión en prueba
+- Este repositorio y su GitHub Pages son **públicos**: no puede aparecer el logo de la institución ni su nombre o sigla en ningún archivo (HTML, README, comentarios, pie del PDF).
+- Comprobar antes de cada commit: `grep -inE 'an[e]p|cei[b]al' *.html *.md` no debe mostrar nada.
+- Mientras el recurso no esté validado, la cabecera muestra **«Versión en prueba»** y el pie del reporte PDF también lo dice.
+- Recién con el visto bueno de Shana: pedirle permiso explícito antes de volver a poner logo o nombre, o de quitar «Versión en prueba». Nunca por iniciativa propia.

@@ -1,6 +1,6 @@
 # Planta de reciclaje inteligente · simulador
 
-Simulador libre para el proyecto **Planta de reciclaje inteligente** con LEGO SPIKE Prime, inteligencia artificial y micro:bit (Ceibal).
+Simulador libre para el proyecto **Planta de reciclaje inteligente** con LEGO SPIKE Prime, inteligencia artificial y micro:bit.
 
 El estudiante:
 

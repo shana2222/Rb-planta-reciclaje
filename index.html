@@ -6,7 +6,7 @@
 /* VOICE everyday (aula, proyecto ABP)
    IDEA el taller del equipo: se arma la planta pieza por pieza, se entrena la IA con fotos propias y se programa
    PICTURE la planta en 3D que crece con cada pieza; la cámara de entrenamiento con la foto grande
-   COLOUR amarillo Ceibal, azul profundo, colores de ladrillo para las categorías
+   COLOUR amarillo, azul profundo, colores de ladrillo para las categorías
    TYPE Montserrat 900 + Montserrat
    LAYOUT tres etapas en ladrillos arriba; cada etapa: panel de trabajo | resultado grande */
 :root{
@@ -910,7 +910,7 @@ const ANCHO = 14, ALTO = 10, X_FEED = 4, SEP_MIN = 40, VEL_MAX = 20, RADIO = 21,
 const ANGS = { 2: [-25, 25], 3: [-35, 0, 35], 4: [-40, -13, 13, 40] };
 
 /* ---------- Estado del proyecto ---------- */
-const CLAVE = 'ceibal_planta_proyecto_v1';
+const CLAVE = 'shanuki_planta_proyecto_v1';
 const planoVacio = () => ({ largo: 100, cinta: null, compu: null, colores: [], distancias: [], camara: null, empujadores: [], compuerta: null, destinos: {}, micro: {}, sig: 1 });
 const envBase = () => ({ tipos: TIPOS.map(t => t.id), n: 12, int: 4, sem: 13, ruido: false, cap: 8 });
 let S = { etapa: 0, plano: planoVacio(), fotos: [], modelo: null, prog: null, env: envBase(), retos: {}, mejores: {}, tema: null };
