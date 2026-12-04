@@ -1537,7 +1537,7 @@ function revelar(raiz, contenedores, tarjetas) {
   if (!raiz) return;
   const els = [];
   const marcar = (c, prof) => [...c.children].forEach((h, i) => {
-    if (h.matches('button, summary + button, .tpl, .plegar, .tira, script, style, canvas')) return;
+    if (h.matches('button, summary + button, .tpl, .plegar, .tira, .pie-nav, script, style, canvas')) return;
     if (prof < 4 && h.matches(contenedores)) { marcar(h, prof + 1); return; }
     h.classList.add('rv'); h.style.setProperty('--rd', (i % 6) * 70 + 'ms'); els.push(h);
     if (prof < 4 && tarjetas && h.matches(tarjetas)) marcar(h, prof + 1);
@@ -1549,7 +1549,7 @@ function revelar(raiz, contenedores, tarjetas) {
     const e = en.target;
     if (en.isIntersecting) { e.classList.remove('arriba'); e.classList.add('en'); }
     else { e.classList.remove('en'); e.classList.toggle('arriba', !!en.rootBounds && en.boundingClientRect.top < en.rootBounds.top); }
-  }), { root: sc, rootMargin: '-9% 0px -7% 0px', threshold: 0 });
+  }), { root: sc, rootMargin: '-6% 0px 0px 0px', threshold: 0 });
   els.forEach(e => obsRv.observe(e));
 }
 function plegarSecciones(raiz, pref) {
@@ -1859,7 +1859,9 @@ function pintarEtapas() {
   $('#ok1').hidden = !armadoOk(); $('#ok2').hidden = !S.modelo; $('#ok3').hidden = !(S.retos.r3 || S.retos.r4);
   $$('.etapas .brick').forEach(b => b.setAttribute('aria-selected', +b.dataset.e === S.etapa));
 }
+function cerrarEditoresBlockly() { try { Blockly.hideChaff(); Blockly.WidgetDiv.hide(); Blockly.DropDownDiv.hideWithoutAnimation(); } catch (e) { } }
 function irEtapa(e) {
+  cerrarEditoresBlockly();
   if (e !== 1 && ejecutando) detener(true);
   S.etapa = e; guardar();
   [0, 1, 2, 3, 4, 5].forEach(i => $('#v' + i).hidden = i !== e);
