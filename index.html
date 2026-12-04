@@ -26,6 +26,17 @@ button,select,input{font:inherit}
 .brick::before{content:"";position:absolute;left:8px;right:8px;top:-6px;height:6px;background:radial-gradient(circle at 50% 100%,var(--c) 0 5.5px,transparent 6px) 0 0/20px 12px repeat-x;pointer-events:none}
 .brick:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .brick[disabled]{opacity:.45;cursor:not-allowed}
+.c-vi{--c:#9225A5;--t:#FFFFFF}
+.nivel{display:inline-flex;align-items:center;gap:.45em;font-weight:800;font-size:.8rem;line-height:1.2;align-self:flex-start}
+.nivel i{width:.95em;height:.95em;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.25);background:#9AA3AA}
+.nivel.n-verde i{background:#30A936}.nivel.n-amarillo i{background:#FFC800}.nivel.n-violeta i{background:#9225A5}.nivel.n-rojo i{background:#E2203F}
+.escenarios{display:flex;flex-direction:column;gap:4px}.escenarios small{font-weight:700;color:var(--muted);font-size:.76rem}
+.escenarios>div{display:flex;gap:6px;flex-wrap:wrap}
+.escenarios .esc{font:inherit;font-weight:800;min-width:46px;padding:.35em .6em;border-radius:8px;border:2px solid var(--linea);background:var(--bg);color:var(--fg);cursor:pointer}
+.escenarios .esc.ok{border-color:#30A936;background:rgba(48,169,54,.12);color:#1D6B22}
+.escenarios .esc.actual{outline:3px solid var(--enlace);outline-offset:1px}
+.leyenda-nivel{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:.84rem;background:var(--sup);border-radius:8px;padding:10px 14px;margin-top:10px;grid-column:1/-1}
+.leyenda-nivel b{flex-basis:100%}
 .c-na{--c:#F39219;--t:#1D1D1B}.c-ve{--c:#30A936;--t:#10260F}.c-ro{--c:#E2203F;--t:#fff}.c-az{--c:#05428F;--t:#fff}.c-ce{--c:#86CEE0;--t:#05428F}.c-bl{--c:#fff;--t:#1D1D1B}.c-gr{--c:var(--sup);--t:var(--fg)}
 .chico{font-size:.76rem;padding:.38em .75em .6em}
 /* cabecera */
@@ -920,7 +931,7 @@ if (!S.progs) S.progs = { libre: S.prog || null }; delete S.prog;
 if (!S.progAct) S.progAct = 'libre';
 if (!S.plegados) S.plegados = {};
 if (!S.sol) S.sol = {}; if (!S.solPanel) S.solPanel = 'libre';
-if (!S.hist) S.hist = []; if (!S.retosFecha) S.retosFecha = {}; if (S.equipo == null) S.equipo = '';
+if (!S.hist) S.hist = []; if (!S.retosFecha) S.retosFecha = {}; if (!S.escR) S.escR = {}; if (!S.escAct) S.escAct = {}; if (S.equipo == null) S.equipo = '';
 if (S.tema) document.documentElement.dataset.theme = S.tema;
 const PL = () => S.plano;
 
@@ -1265,7 +1276,35 @@ const RETO_ENV = {
   r5: { n: 12, int: 4, sem: 9, cap: 4 },
   r6: { n: 12, int: 4, sem: 13 }
 };
-const ENV = () => S.progAct === 'libre' ? S.env : Object.assign(envBase(), RETO_ENV[S.progAct]);
+const ENV = () => { if (S.progAct === 'libre') return S.env; const e = Object.assign(envBase(), RETO_ENV[S.progAct]); e.sem += escActual(S.progAct) * 7919; return e; };
+/* ---------- Escenarios, intentos y nivel de cada reto ----------
+   Un reto se cumple cuando el programa funciona en TODOS sus escenarios (lotes distintos de residuos).
+   Los intentos (ejecuciones) se cuentan hasta cumplirlo: menos de 10 = verde, de 10 a 15 = amarillo, más de 15 = violeta.
+   Mientras falte algún escenario, el nivel es rojo. */
+const NESC_R = { r1: 3, r2: 3, r3: 3, r4: 3, r5: 3, r6: 1 }, NIVEL_VERDE = 10, NIVEL_AMARILLO = 15;
+const escActual = id => (S.escAct && S.escAct[id]) || 0;
+function escR(id) {
+  if (!S.escR) S.escR = {}; if (!S.escAct) S.escAct = {};
+  if (!S.escR[id]) { const n = S.hist.filter(h => h.p === id).length; S.escR[id] = { ok: {}, n, fin: null }; if (S.retos[id]) { for (let k = 0; k < NESC_R[id]; k++) S.escR[id].ok[k] = true; S.escR[id].fin = Math.max(1, n); } }
+  return S.escR[id];
+}
+const escOkN = id => { const e = escR(id); let c = 0; for (let k = 0; k < NESC_R[id]; k++) if (e.ok[k]) c++; return c; };
+function nivelR(id) { const e = escR(id); if (e.fin != null) return e.fin < NIVEL_VERDE ? 'verde' : e.fin <= NIVEL_AMARILLO ? 'amarillo' : 'violeta'; return e.n ? 'rojo' : 'gris'; }
+const NIVEL_TXT_R = { gris: 'Sin empezar', rojo: 'Rojo', verde: 'Verde', amarillo: 'Amarillo', violeta: 'Violeta' };
+function textoNivelR(id) {
+  const nv = nivelR(id), e = escR(id), E = NESC_R[id]; if (nv === 'gris') return 'Sin empezar';
+  if (nv === 'rojo') return `Rojo · ${E > 1 ? `${escOkN(id)} de ${E} escenarios · ` : ''}${e.n} ${e.n === 1 ? 'intento' : 'intentos'}`;
+  return `${NIVEL_TXT_R[nv]} · ${E > 1 ? `${E} escenarios · ` : ''}${e.fin} ${e.fin === 1 ? 'intento' : 'intentos'}`;
+}
+const capsulaNivelR = id => `<span class="nivel n-${nivelR(id)}"><i aria-hidden="true"></i>${esc(textoNivelR(id))}</span>`;
+function htmlEscR(id) {
+  const E = NESC_R[id]; if (E < 2) return '';
+  const e = escR(id), a = escActual(id);
+  return `<div class="escenarios" role="group" aria-label="Escenarios del reto"><small>Escenarios (cada uno trae un lote distinto): hay que cumplirlos todos</small><div>${Array.from({ length: E }, (_, k) => `<button type="button" class="esc ${e.ok[k] ? 'ok' : ''} ${k === a ? 'actual' : ''}" data-esc-r="${k}" aria-pressed="${k === a}" aria-label="Escenario ${k + 1}${e.ok[k] ? ', cumplido' : ''}">${e.ok[k] ? '✔ ' : ''}${k + 1}</button>`).join('')}</div></div>`;
+}
+const LEYENDA_NIVEL = `<div class="leyenda-nivel"><b>¿Cómo se califica cada reto?</b> El programa tiene que funcionar en todos los escenarios. Según los intentos (ejecuciones) hasta lograrlo:
+  <span class="nivel n-verde"><i></i>Verde: menos de ${NIVEL_VERDE}</span><span class="nivel n-amarillo"><i></i>Amarillo: de ${NIVEL_VERDE} a ${NIVEL_AMARILLO}</span><span class="nivel n-violeta"><i></i>Violeta: más de ${NIVEL_AMARILLO}</span><span class="nivel n-rojo"><i></i>Rojo: falta algún escenario</span></div>`;
+function elegirEscenario(id, k) { if (ejecutando) detener(true); S.escAct[id] = k; guardar(); pintarProgs(); pintarRetos(); reiniciarPlanta(true); toast(`Escenario ${k + 1}: llega otro lote de residuos. Tu programa sigue igual.`); }
 const DT = 1 / 60;
 let P, pend = [], ejecutando = false, detenerFlag = false, ritmo = 1, idEjec = 0;
 const STOP = { stop: true };
@@ -1572,7 +1611,8 @@ function pintarProgs() {
   if (!c.dataset.listo) { c.dataset.listo = 1; c.addEventListener('toggle', () => { tarjetaAbierta = c.open; }); }
   if (k === 'libre') c.innerHTML = `<summary>Programa libre</summary><div><span>Probá lo que quieras con el ambiente de la pestaña Ambiente. Los retos se cumplen solo desde su propio panel: elegí Reto 1 a Reto 6 arriba.</span></div>`;
   else { const r = RETOS.find(x => x.id === k), i = RETOS.indexOf(r) + 1;
-    c.innerHTML = `<summary>Reto ${i} · ${esc(r.t)} ${S.retos[k] ? '<span class="ok">✓ cumplido</span>' : ''}</summary><div><span>${esc(r.d)}</span><span><b>Ambiente del reto:</b> ${esc(describirEnv(ENV()))}.</span><span><b>Pista:</b> ${esc(r.p)}</span></div>`; }
+    c.innerHTML = `<summary>Reto ${i} · ${esc(r.t)} ${S.retos[k] ? '<span class="ok">✓ cumplido</span>' : ''}</summary><div>${capsulaNivelR(k)}${htmlEscR(k)}<span>${esc(r.d)}</span><span><b>Ambiente del reto${NESC_R[k] > 1 ? ` (escenario ${escActual(k) + 1})` : ''}:</b> ${esc(describirEnv(ENV()))}.</span><span><b>Pista:</b> ${esc(r.p)}</span></div>`; }
+  $$('#retocard [data-esc-r]').forEach(b => b.onclick = () => elegirEscenario(S.progAct, Number(b.dataset.escR)));
   c.open = tarjetaAbierta; if (ws) setTimeout(() => Blockly.svgResize(ws), 0);
 }
 function iniciarBlockly() {
@@ -1594,6 +1634,7 @@ function ejecutar() {
   if (ejecutando) detener(true);
   const ch = chequeos().filter(c => c.g && !c.ok);
   if (ch.length) { toast('La planta no está lista: ' + ch[0].t + ' Revisá la etapa 1.', true); return; }
+  if (S.progAct !== 'libre') { escR(S.progAct).n++; guardar(); }
   JS.init(ws);
   const hilos = ws.getTopBlocks(true).filter(b => b.type === 'al_iniciar' && b.isEnabled()).map(h => { const n = h.getNextBlock(); return `__h.push((async () => {\n${n ? JS.blockToCode(n) : ''}})());`; });
   if (!hilos.length) { toast('Falta el bloque «al iniciar el programa» (está en Eventos).', true); return; }
@@ -1640,7 +1681,10 @@ function registrarCorrida(motivo) {
   if (S.hist.length > 300) S.hist.splice(0, S.hist.length - 300);
   guardar();
 }
-function marcarReto(id) { if (S.progAct !== id) return; if (!S.retos[id]) { S.retos[id] = true; S.retosFecha[id] = Date.now(); guardar(); pintarRetos(); pintarEtapas(); if (ws) pintarProgs(); toast('¡Reto cumplido: ' + RETOS.find(r => r.id === id).t + '!'); } }
+function marcarReto(id) { if (S.progAct !== id) return;
+  const e = escR(id), k = escActual(id); if (!e.ok[k]) { e.ok[k] = true; guardar(); if (ws) pintarProgs(); pintarRetos(); }
+  if (!S.retos[id] && escOkN(id) < NESC_R[id]) { if (e._av !== k) { e._av = k; const f = Array.from({ length: NESC_R[id] }, (_, j) => j).filter(j => !e.ok[j]).map(j => j + 1); toast(`¡Escenario ${k + 1} cumplido! Te falta el escenario ${f.join(' y ')}: elegilo en la tarjeta del reto.`); } return; }
+  if (!S.retos[id]) { e.fin = e.n; S.retos[id] = true; S.retosFecha[id] = Date.now(); guardar(); pintarRetos(); pintarEtapas(); if (ws) pintarProgs(); toast('¡Reto cumplido: ' + RETOS.find(r => r.id === id).t + '! Nivel: ' + textoNivelR(id) + '.'); } }
 function revisarRetos() {
   const st = P.st, d = st.ok + st.mal, pr = precision();
   if (!P.ia.usada && st.ok >= 6 && st.piso === 0) marcarReto('r2');
@@ -1653,10 +1697,10 @@ function revisarRetos() {
   }
 }
 function pintarRetos() {
-  $('#retos').innerHTML = RETOS.map((r, i) => `<div class="reto ${S.retos[r.id] ? 'ok' : ''}"><div class="n">${S.retos[r.id] ? '✓' : i + 1}</div><div style="display:flex;flex-direction:column;gap:5px"><b>${esc(r.t)}</b><span>${esc(r.d)}</span><button class="brick ${S.progAct === r.id ? 'c-gr' : 'c-ce'} chico" data-ir-reto="${r.id}" style="align-self:flex-start" ${S.progAct === r.id ? 'disabled' : ''}>${S.progAct === r.id ? 'Estás en este panel' : 'Programar este reto →'}</button></div></div>`).join('');
+  $('#retos').innerHTML = RETOS.map((r, i) => `<div class="reto ${S.retos[r.id] ? 'ok' : ''}"><div class="n">${S.retos[r.id] ? '✓' : i + 1}</div><div style="display:flex;flex-direction:column;gap:5px"><b>${esc(r.t)}</b>${capsulaNivelR(r.id)}<span>${esc(r.d)}</span><button class="brick ${S.progAct === r.id ? 'c-gr' : 'c-ce'} chico" data-ir-reto="${r.id}" style="align-self:flex-start" ${S.progAct === r.id ? 'disabled' : ''}>${S.progAct === r.id ? 'Estás en este panel' : 'Programar este reto →'}</button></div></div>`).join('') + LEYENDA_NIVEL;
   $$('[data-ir-reto]').forEach(b => b.onclick = () => elegirPrograma(b.dataset.irReto));
 }
-$('#b-borrar-retos').onclick = () => { S.retos = {}; S.mejores = {}; guardar(); pintarRetos(); pintarEtapas(); if (ws) pintarProgs(); };
+$('#b-borrar-retos').onclick = () => { S.retos = {}; S.mejores = {}; S.escR = {}; S.escAct = {}; S.hist = S.hist.filter(h => h.p === 'libre'); guardar(); pintarRetos(); pintarEtapas(); if (ws) pintarProgs(); };
 
 /* ---------- Ambiente ---------- */
 function pintarAmbiente() {
@@ -1901,7 +1945,7 @@ $('#b-nuevo').onclick = () => {
   if (Date.now() - confirmarNuevo > 4000) { confirmarNuevo = Date.now(); b.textContent = '¿Borrar todo? Tocá otra vez'; b.classList.add('peligro'); setTimeout(() => { b.textContent = 'Nuevo'; b.classList.remove('peligro'); }, 4000); return; }
   confirmarNuevo = 0; b.textContent = 'Nuevo'; b.classList.remove('peligro');
   if (ejecutando) detener(true);
-  S.plano = planoVacio(); S.fotos = []; S.modelo = null; S.progs = { libre: null }; S.progAct = 'libre'; S.retos = {}; S.mejores = {}; S.hist = []; S.retosFecha = {}; S.sol = {}; S.solPanel = 'libre'; S.env = envBase(); guardar();
+  S.plano = planoVacio(); S.fotos = []; S.modelo = null; S.progs = { libre: null }; S.progAct = 'libre'; S.retos = {}; S.mejores = {}; S.hist = []; S.retosFecha = {}; S.escR = {}; S.escAct = {}; S.sol = {}; S.solPanel = 'libre'; S.env = envBase(); guardar();
   if (ws) { cargarPrograma(); pintarProgs(); }
   if (G3) G3.construir(); reiniciarPlanta(true); irEtapa(1); toast('Proyecto nuevo.');
 };
@@ -1987,7 +2031,7 @@ function iaEnPalabras() {
 }
 function datosReporte() {
   const libre = S.hist.filter(h => h.p === 'libre');
-  const retos = RETOS.map((r, i) => { const hs = S.hist.filter(h => h.p === r.id); return { i: i + 1, r, ok: !!S.retos[r.id], intentos: hs.length, mejorEf: hs.length ? Math.max(...hs.map(h => h.efic)) : null, mejorPr: hs.some(h => h.prec != null) ? Math.max(...hs.filter(h => h.prec != null).map(h => h.prec)) : null, f: S.retosFecha[r.id] }; });
+  const retos = RETOS.map((r, i) => { const hs = S.hist.filter(h => h.p === r.id); return { i: i + 1, r, ok: !!S.retos[r.id], nivel: nivelR(r.id), nivelTxt: textoNivelR(r.id), intentos: escR(r.id).fin ?? escR(r.id).n, mejorEf: hs.length ? Math.max(...hs.map(h => h.efic)) : null, mejorPr: hs.some(h => h.prec != null) ? Math.max(...hs.filter(h => h.prec != null).map(h => h.prec)) : null, f: S.retosFecha[r.id] }; });
   const hechos = retos.filter(x => x.ok).length;
   const piezas = usosPuertos().length + (PL().camara ? 1 : 0) + (PL().compu ? 1 : 0);
   return { libre, retos, hechos, pct: Math.round(hechos / RETOS.length * 100), piezas,
@@ -2019,8 +2063,8 @@ function htmlReporte(archivo) {
 
   <details class="tarjeta" data-k="r3" ${archivo ? 'open' : ab('r3')}><summary>3 · Retos</summary>
     <div class="heroe"><div class="num">${D.pct} %<small> completitud</small></div><div style="flex:1 1 260px;display:flex;flex-direction:column;gap:5px"><div class="segmentos" aria-hidden="true">${D.retos.map(x => `<i class="${x.ok ? 'si' : ''}"></i>`).join('')}</div><span class="nota">${D.hechos} de ${RETOS.length} retos cumplidos</span></div></div>
-    <div style="overflow-x:auto"><table class="tabla-rep"><tr><th>#</th><th>Reto</th><th>Estado</th><th>Intentos</th><th>Mejor eficacia</th><th>Mejor precisión</th><th>Cumplido el</th></tr>
-    ${D.retos.map(x => `<tr><td>${x.i}</td><td>${esc(x.r.t)}</td><td>${est(x.ok)}</td><td class="n">${x.intentos}</td><td class="n">${pctTxt(x.mejorEf)}</td><td class="n">${pctTxt(x.mejorPr)}</td><td>${x.f ? esc(fecha(x.f)) : '—'}</td></tr>`).join('')}</table></div>
+    <div style="overflow-x:auto"><table class="tabla-rep"><tr><th>#</th><th>Reto</th><th>Estado</th><th>Nivel</th><th>Intentos</th><th>Mejor eficacia</th><th>Mejor precisión</th><th>Cumplido el</th></tr>
+    ${D.retos.map(x => `<tr><td>${x.i}</td><td>${esc(x.r.t)}</td><td>${est(x.ok)}</td><td><span class="nivel n-${x.nivel}"><i aria-hidden="true"></i>${esc(x.nivelTxt.split(' · ')[0])}</span></td><td class="n">${x.intentos}</td><td class="n">${pctTxt(x.mejorEf)}</td><td class="n">${pctTxt(x.mejorPr)}</td><td>${x.f ? esc(fecha(x.f)) : '—'}</td></tr>`).join('')}</table></div>
   </details>
 
   <details class="tarjeta" data-k="r4" ${archivo ? 'open' : ab('r4')}><summary>4 · Eficacia del programa libre</summary>
@@ -2045,7 +2089,7 @@ function htmlReporte(archivo) {
   </details>
 
   <div class="defs"><b>Cómo se calcula</b>
-    <span><b>Completitud:</b> retos cumplidos ÷ 6. Cada reto se cumple desde su propio panel.</span>
+    <span><b>Completitud:</b> retos cumplidos ÷ 6. Cada reto se cumple desde su propio panel y en todos sus escenarios (lotes distintos).</span><span><b>Nivel:</b> intentos hasta cumplir todos los escenarios. Verde: menos de 10 · Amarillo: de 10 a 15 · Violeta: más de 15 · Rojo: falta algún escenario.</span>
     <span><b>Eficacia:</b> residuos que terminaron en el contenedor correcto ÷ todos los residuos procesados. Los que van a revisión o al piso no cuentan como bien.</span>
     <span><b>Precisión:</b> residuos bien ÷ (bien + mal). No cuenta los de revisión ni los del piso.</span></div>
   </div>`;
@@ -2064,8 +2108,8 @@ function pintarReporte() {
   };
   $('#r-csv').onclick = () => {
     const D = datosReporte(), q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const l = [['equipo', S.equipo], ['completitud_retos_%', D.pct], ['retos_cumplidos', D.hechos + ' de 6'], ['eficacia_libre_ultima_%', D.ef.ult ?? ''], ['eficacia_libre_promedio_%', D.ef.prom ?? ''], ...PREGUNTAS.map(q => [q.t, S.sol[q.k] || '']), [], ['reto', 'nombre', 'cumplido', 'intentos', 'mejor_eficacia_%', 'mejor_precision_%', 'fecha'],
-      ...D.retos.map(x => [x.i, x.r.t, x.ok ? 'sí' : 'no', x.intentos, x.mejorEf ?? '', x.mejorPr ?? '', x.f ? fecha(x.f) : '']), [], ['panel', 'fecha', 'procesados', 'bien', 'mal', 'revision', 'piso', 'precision_%', 'eficacia_%', 'ia', 'modelo'],
+    const l = [['equipo', S.equipo], ['completitud_retos_%', D.pct], ['retos_cumplidos', D.hechos + ' de 6'], ['eficacia_libre_ultima_%', D.ef.ult ?? ''], ['eficacia_libre_promedio_%', D.ef.prom ?? ''], ...PREGUNTAS.map(q => [q.t, S.sol[q.k] || '']), [], ['reto', 'nombre', 'cumplido', 'nivel', 'intentos', 'mejor_eficacia_%', 'mejor_precision_%', 'fecha'],
+      ...D.retos.map(x => [x.i, x.r.t, x.ok ? 'sí' : 'no', x.nivelTxt.split(' · ')[0], x.intentos, x.mejorEf ?? '', x.mejorPr ?? '', x.f ? fecha(x.f) : '']), [], ['panel', 'fecha', 'procesados', 'bien', 'mal', 'revision', 'piso', 'precision_%', 'eficacia_%', 'ia', 'modelo'],
       ...S.hist.map(h => [h.p, fecha(h.f), h.proc, h.ok, h.mal, h.rev, h.piso, h.prec ?? '', h.efic, h.ia ? 'sí' : 'no', h.mv ?? ''])];
     descargar('datos-planta.csv', '﻿' + l.map(r => r.map(q).join(';')).join('\n'), 'text/csv');
   };
@@ -2079,7 +2123,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-e-ir
 if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { descargas = d; }).catch(() => { });
 $('#b-exportar').onclick = () => {
   if (ws) S.progs[S.progAct] = Blockly.serialization.workspaces.save(ws);
-  const datos = JSON.stringify({ tipo: 'planta-reciclaje-proyecto', version: 3, plano: S.plano, fotos: S.fotos, modelo: S.modelo, progs: S.progs, progAct: S.progAct, env: S.env, retos: S.retos, mejores: S.mejores, hist: S.hist, retosFecha: S.retosFecha, equipo: S.equipo, sol: S.sol, solPanel: S.solPanel });
+  const datos = JSON.stringify({ tipo: 'planta-reciclaje-proyecto', version: 3, plano: S.plano, fotos: S.fotos, modelo: S.modelo, progs: S.progs, progAct: S.progAct, env: S.env, retos: S.retos, mejores: S.mejores, hist: S.hist, retosFecha: S.retosFecha, escR: S.escR, escAct: S.escAct, equipo: S.equipo, sol: S.sol, solPanel: S.solPanel });
   if (descargas) { descargas.save({ filename: 'proyecto-planta.json', data: datos }).then(() => toast('Proyecto guardado como proyecto-planta.json')).catch(e => { if (e && e.code !== 'declined') toast('No se pudo guardar el archivo acá. Abrí el simulador en el navegador para guardarlo.', true); }); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([datos], { type: 'application/json' })); a.download = 'proyecto-planta.json'; document.body.appendChild(a); a.click(); a.remove();
   toast('Proyecto guardado como proyecto-planta.json');
@@ -2091,7 +2135,7 @@ $('#f-importar').onchange = async () => {
     const d = JSON.parse(await f.text());
     if (!d || !d.plano) throw new Error('no es un proyecto de la planta');
     if (ejecutando) detener(true);
-    Object.assign(S, { plano: Object.assign(planoVacio(), d.plano), fotos: d.fotos || [], modelo: d.modelo || null, progs: d.progs || { libre: d.prog || null }, progAct: d.progs ? (d.progAct || 'libre') : 'libre', env: Object.assign(envBase(), d.env || {}), retos: d.retos || {}, mejores: d.mejores || {}, hist: d.hist || [], retosFecha: d.retosFecha || {}, equipo: d.equipo || '', sol: d.sol || {}, solPanel: d.solPanel || 'libre' });
+    Object.assign(S, { plano: Object.assign(planoVacio(), d.plano), fotos: d.fotos || [], modelo: d.modelo || null, progs: d.progs || { libre: d.prog || null }, progAct: d.progs ? (d.progAct || 'libre') : 'libre', env: Object.assign(envBase(), d.env || {}), retos: d.retos || {}, mejores: d.mejores || {}, hist: d.hist || [], retosFecha: d.retosFecha || {}, escR: d.escR || {}, escAct: d.escAct || {}, equipo: d.equipo || '', sol: d.sol || {}, solPanel: d.solPanel || 'libre' });
     guardar();
     if (ws) { cargarPrograma(); pintarProgs(); }
     if (G3) G3.construir(); reiniciarPlanta(true); irEtapa(S.etapa);
